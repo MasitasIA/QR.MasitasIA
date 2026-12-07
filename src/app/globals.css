@@ -1,26 +1,211 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  color-scheme: light dark;
+
+  /* Winter Professional Light Tokens (WCAG AA/AAA verified) */
+  --bg-page: #eef3f7;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: rgba(255, 255, 255, 0.88);
+  --bg-subtle: #e1ebf3;
+  --bg-muted: #f4f8fb;
+  --text-main: #0f1e2e;
+  --text-secondary: #334a60;
+  --text-muted: #526a82;
+  --brand-primary: #1b4965;
+  --brand-primary-hover: #13364b;
+  --brand-secondary: #0e7490;
+  --brand-complement: #b8d0e0;
+  --brand-tint: rgba(27, 73, 101, 0.1);
+  --border-subtle: #cfdde8;
+  --border-strong: #8ba7be;
+  --ring-focus: #0e7490;
+  --shadow-card: 0 12px 32px -12px rgba(15, 30, 46, 0.12),
+    0 2px 6px -1px rgba(15, 30, 46, 0.05);
+
+  accent-color: var(--brand-secondary);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --bg-page: #08111b;
+    --bg-surface: #0f1c2a;
+    --bg-surface-elevated: rgba(15, 28, 42, 0.88);
+    --bg-subtle: #16283b;
+    --bg-muted: #0c1723;
+    --text-main: #edf5fa;
+    --text-secondary: #c1d5e5;
+    --text-muted: #8ca7be;
+    --brand-primary: #67c3e0;
+    --brand-primary-hover: #8ad4ec;
+    --brand-secondary: #7dd3fc;
+    --brand-complement: #243b52;
+    --brand-tint: rgba(103, 195, 224, 0.16);
+    --border-subtle: #1f3449;
+    --border-strong: #3a5975;
+    --ring-focus: #7dd3fc;
+    --shadow-card: 0 16px 40px -14px rgba(0, 0, 0, 0.6),
+      0 2px 8px -2px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="dark"],
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --bg-page: #08111b;
+  --bg-surface: #0f1c2a;
+  --bg-surface-elevated: rgba(15, 28, 42, 0.88);
+  --bg-subtle: #16283b;
+  --bg-muted: #0c1723;
+  --text-main: #edf5fa;
+  --text-secondary: #c1d5e5;
+  --text-muted: #8ca7be;
+  --brand-primary: #67c3e0;
+  --brand-primary-hover: #8ad4ec;
+  --brand-secondary: #7dd3fc;
+  --brand-complement: #243b52;
+  --brand-tint: rgba(103, 195, 224, 0.16);
+  --border-subtle: #1f3449;
+  --border-strong: #3a5975;
+  --ring-focus: #7dd3fc;
+  --shadow-card: 0 16px 40px -14px rgba(0, 0, 0, 0.6),
+    0 2px 8px -2px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"],
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-muted-bg: var(--bg-muted);
+  --color-main: var(--text-main);
+  --color-secondary-text: var(--text-secondary);
+  --color-muted-text: var(--text-muted);
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-accent: var(--brand-secondary);
+  --color-complement: var(--brand-complement);
+  --color-brand-tint: var(--brand-tint);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --font-sans: var(--font-inter);
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+/* Visually hidden utility per Modern Web Guidance */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Consistent accessible focus ring */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: 2px;
+}
+
+/* Custom subtle glass surface */
+.glass-panel {
+  background-color: var(--bg-surface-elevated);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* Checkerboard neutral backdrop for QR preview */
+.qr-checkerboard {
+  background-color: #e8f0f6;
+  background-image: radial-gradient(#b8cce0 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+:root[data-theme="dark"] .qr-checkerboard,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .qr-checkerboard {
+  background-color: #0b1622;
+  background-image: radial-gradient(#233a52 1px, transparent 1px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .qr-checkerboard {
+    background-color: #0b1622;
+    background-image: radial-gradient(#233a52 1px, transparent 1px);
+  }
+}
+
+/* Details / Accordion smooth styling */
+details > summary {
+  list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    transition: block-size 0.25s ease, content-visibility 0.25s ease allow-discrete;
+  }
+
+  details:not([open])::details-content {
+    block-size: 0;
+  }
+}
+
+/* Mobile floating QR preview modal backdrop */
+dialog.qr-mobile-dialog::backdrop {
+  background-color: rgba(8, 17, 27, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
