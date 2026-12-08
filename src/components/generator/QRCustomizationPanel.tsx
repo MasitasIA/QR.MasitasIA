@@ -1054,8 +1054,8 @@ export function QRCustomizationPanel({
                   <input
                     id="qr-logo-scale"
                     type="range"
-                    min={0.15}
-                    max={0.38}
+                    min={0.2}
+                    max={0.85}
                     step={0.01}
                     value={customization.logoSize}
                     onChange={(e) =>
@@ -1063,6 +1063,12 @@ export function QRCustomizationPanel({
                     }
                     className="w-full cursor-pointer"
                   />
+                  {customization.logoSize > 0.65 && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                      Logo muy grande: probá escanear el QR antes de imprimirlo
+                      (usá corrección Máxima H).
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -1081,7 +1087,7 @@ export function QRCustomizationPanel({
                     id="qr-logo-margin"
                     type="range"
                     min={0}
-                    max={24}
+                    max={16}
                     step={1}
                     value={customization.logoMargin}
                     onChange={(e) =>

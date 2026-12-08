@@ -19,27 +19,42 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const googleSiteVerification =
+  process.env.GOOGLE_SITE_VERIFICATION ||
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
-  title: SITE_CONFIG.title,
+  title: {
+    default: SITE_CONFIG.title,
+    template: "%s | MasitasQR",
+  },
   description: SITE_CONFIG.description,
   applicationName: SITE_CONFIG.name,
+  category: "technology",
   authors: [{ name: SITE_CONFIG.brandName, url: SITE_CONFIG.brandUrl }],
   creator: SITE_CONFIG.brandName,
   publisher: SITE_CONFIG.brandName,
   keywords: [
-    "generador de códigos QR",
-    "crear código QR gratis",
+    "generador de códigos QR gratis",
+    "generador QR sin vencimiento",
+    "crear código QR sin registro",
+    "generador QR gratis Argentina",
+    "crear QR con logo gratis",
+    "descargar QR SVG vectorial",
+    "descargar QR PNG 4K",
     "QR estático",
     "QR Wi-Fi",
     "QR WhatsApp",
-    "descargar QR SVG",
-    "descargar QR PNG",
     "MasitasQR",
     "MasitasIA",
   ],
   alternates: {
     canonical: "/",
+    languages: {
+      "es-AR": "/",
+      es: "/",
+    },
   },
   openGraph: {
     type: "website",
@@ -57,7 +72,21 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
+  ...(googleSiteVerification
+    ? {
+        verification: {
+          google: googleSiteVerification,
+        },
+      }
+    : {}),
 };
 
 const themeInitScript = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;document.documentElement.dataset.theme=s;}}catch(e){}`;

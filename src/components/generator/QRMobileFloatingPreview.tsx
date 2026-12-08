@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   Download,
@@ -29,6 +29,22 @@ interface QRMobileFloatingPreviewProps {
   onDownload: (overrideFormat?: ExportFormat) => void;
 }
 
+const MOBILE_MEDIA_QUERY = "(max-width: 1023px)";
+
+function subscribeMobileViewport(onStoreChange: () => void): () => void {
+  const mql = window.matchMedia(MOBILE_MEDIA_QUERY);
+  mql.addEventListener("change", onStoreChange);
+  return () => mql.removeEventListener("change", onStoreChange);
+}
+
+function getMobileViewportSnapshot(): boolean {
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function getMobileViewportServerSnapshot(): boolean {
+  return false;
+}
+
 export function QRMobileFloatingPreview({
   payload,
   customization,
@@ -39,6 +55,11 @@ export function QRMobileFloatingPreview({
   hideWhenVisibleRef,
   onDownload,
 }: QRMobileFloatingPreviewProps) {
+  const isMobileViewport = useSyncExternalStore(
+    subscribeMobileViewport,
+    getMobileViewportSnapshot,
+    getMobileViewportServerSnapshot
+  );
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isMainPreviewVisible, setIsMainPreviewVisible] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -111,7 +132,12 @@ export function QRMobileFloatingPreview({
     dialogRef.current?.close();
   };
 
-  const showFloatingWidget = !isMainPreviewVisible && !isModalOpen;
+  const showFloatingWidget =
+    isMobileViewport && !isMainPreviewVisible && !isModalOpen;
+
+  if (!isMobileViewport) {
+    return null;
+  }
 
   return (
     <div className="lg:hidden">

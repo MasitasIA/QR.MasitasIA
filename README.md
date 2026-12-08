@@ -155,4 +155,4 @@ También podés conectar el repositorio de GitHub directamente desde **Cloudflar
 
 ## Licencia y autoría
 
-Proyecto personal sin fines comerciales creado por **[MasitasIA](https://masitasia.com.ar)**.
+Distribuido bajo licencia **[MIT](./LICENSE)**. Proyecto libre y sin fines comerciales creado por **[MasitasIA](https://masitasia.com.ar)**.

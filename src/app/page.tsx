@@ -9,6 +9,7 @@ import { QRGeneratorWorkspace } from "@/components/generator/QRGeneratorWorkspac
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { InfoSections } from "@/components/layout/InfoSections";
+import { StructuredData } from "@/components/seo/StructuredData";
 
 const HIGHLIGHTS = [
   {
@@ -21,7 +22,7 @@ const HIGHLIGHTS = [
   },
   {
     icon: Download,
-    label: "Descarga directa PNG y SVG",
+    label: "Descarga PNG 4K, SVG, WebP y JPG",
   },
   {
     icon: ShieldCheck,
@@ -32,6 +33,7 @@ const HIGHLIGHTS = [
 export default function HomePage() {
   return (
     <div id="inicio" className="flex min-h-screen flex-col">
+      <StructuredData />
       <Header />
 
       <main
@@ -50,13 +52,13 @@ export default function HomePage() {
           </div>
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-main sm:text-5xl">
-            Creá tu propio código QR
+            Generador de códigos QR gratis y sin vencimiento
           </h1>
 
           <p className="mx-auto mt-3.5 max-w-2xl text-base leading-relaxed text-secondary-text sm:text-lg">
-            Generá, personalizá y descargá códigos QR estáticos de alta calidad
-            para enlaces, Wi-Fi, WhatsApp, correos y más. Gratis y procesado
-            íntegramente en tu navegador.
+            Creá, personalizá con colores o logo y descargá códigos QR estáticos
+            sin registro para enlaces, Wi-Fi, WhatsApp, correos y más. Gratis,
+            en PNG 4K o SVG vectorial, y 100% privado en tu navegador.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

@@ -32,10 +32,6 @@ export function createQRStylingOptions(
     0,
     Math.round((effectiveSize * customization.margin) / 100)
   );
-  const scaledLogoMargin = Math.max(
-    0,
-    Math.round((customization.logoMargin / 280) * effectiveSize)
-  );
 
   const useGradient = customization.fgColorMode === "gradient";
   const fgGradient = useGradient
@@ -67,16 +63,21 @@ export function createQRStylingOptions(
       mode: "Byte",
       errorCorrectionLevel: customization.errorCorrectionLevel,
     },
+    // Desactivamos hideBackgroundDots y margin nativos de qr-code-styling:
+    // en la extensión SVG posicionamos el logo al tamaño exacto de logoSize
+    // y despejamos los puntos según logoMargin sin achicar jamás el logotipo.
     imageOptions: {
-      hideBackgroundDots: customization.logoHideBackgroundDots,
+      hideBackgroundDots: false,
       imageSize: customization.logoSize,
-      margin: scaledLogoMargin,
+      margin: 0,
     },
     dotsOptions: {
       type: mapToLibraryDotType(customization.dotsType),
       color: useGradient ? undefined : customization.fgColor,
       gradient: fgGradient,
-      roundSize: false,
+      // qr-code-styling requiere roundSize: true en shape: "circle" porque usa
+      // _roundSize() para calcular índices enteros de matriz en el anillo circular.
+      roundSize: customization.shape === "circle",
     },
     cornersSquareOptions: {
       type: customization.cornersSquareType,
@@ -129,6 +130,103 @@ function buildRoundedRectPath(
   }
   parts.push("Z");
   return parts.join(" ");
+}
+
+interface ClearanceRect {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function getElementBounds(el: Element): ClearanceRect | null {
+  const tag = el.tagName.toLowerCase();
+  if (tag === "rect") {
+    const x = Number(el.getAttribute("x"));
+    const y = Number(el.getAttribute("y"));
+    const w = Number(el.getAttribute("width"));
+    const h = Number(el.getAttribute("height"));
+    if (Number.isNaN(x) || Number.isNaN(y) || w <= 0 || h <= 0) return null;
+    return { x1: x, y1: y, x2: x + w, y2: y + h };
+  }
+  if (tag === "circle") {
+    const cx = Number(el.getAttribute("cx"));
+    const cy = Number(el.getAttribute("cy"));
+    const r = Number(el.getAttribute("r"));
+    if (Number.isNaN(cx) || Number.isNaN(cy) || r <= 0) return null;
+    return { x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r };
+  }
+  if (tag === "path") {
+    // qr-code-styling inicia los paths de módulos con "M x y ..."
+    const d = el.getAttribute("d") ?? "";
+    const match = /^M\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/.exec(d.trim());
+    if (!match) return null;
+    const x = Number(match[1]);
+    const y = Number(match[2]);
+    if (Number.isNaN(x) || Number.isNaN(y)) return null;
+    return { x1: x, y1: y, x2: x, y2: y };
+  }
+  return null;
+}
+
+function intersectsRect(a: ClearanceRect, b: ClearanceRect): boolean {
+  return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+}
+
+/**
+ * Posiciona el <image> central con un tamaño exacto basado únicamente en
+ * `logoSize` (sin que `logoMargin` lo achique jamás) y devuelve el área de
+ * despeje ampliada por `logoMargin` para ocultar los módulos que la tocan.
+ */
+function layoutCenterLogo(
+  svg: SVGElement,
+  svgWidth: number,
+  svgHeight: number,
+  customization: QRCustomization
+): ClearanceRect | null {
+  const imageEl = svg.querySelector("image");
+  if (!imageEl) return null;
+
+  const origW = Number(imageEl.getAttribute("width")) || 1;
+  const origH = Number(imageEl.getAttribute("height")) || 1;
+  const aspect = origW > 0 && origH > 0 ? origW / origH : 1;
+
+  const outerMargin = (svgWidth * customization.margin) / 100;
+  const qrAreaSide = Math.max(1, svgWidth - 2 * outerMargin);
+  const innerSide =
+    customization.shape === "circle" ? qrAreaSide / Math.SQRT2 : qrAreaSide;
+
+  // Escala visual continua y predecible (logoSize 0.20..0.85 -> 16%..42% del lado interior).
+  const maxLogoSide = innerSide * (0.12 + customization.logoSize * 0.35);
+
+  let drawW = maxLogoSide;
+  let drawH = maxLogoSide;
+  if (aspect > 1) {
+    drawH = maxLogoSide / aspect;
+  } else if (aspect < 1) {
+    drawW = maxLogoSide * aspect;
+  }
+
+  const drawX = (svgWidth - drawW) / 2;
+  const drawY = (svgHeight - drawH) / 2;
+
+  imageEl.setAttribute("x", fmt(drawX));
+  imageEl.setAttribute("y", fmt(drawY));
+  imageEl.setAttribute("width", fmt(drawW));
+  imageEl.setAttribute("height", fmt(drawH));
+  imageEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
+
+  if (!customization.logoHideBackgroundDots) {
+    return null;
+  }
+
+  const pad = (customization.logoMargin / 280) * svgWidth;
+  return {
+    x1: drawX - pad,
+    y1: drawY - pad,
+    x2: drawX + drawW + pad,
+    y2: drawY + drawH + pad,
+  };
 }
 
 /**
@@ -246,11 +344,15 @@ function enhanceContiguousSquareGrid(
 }
 
 /**
- * Crea una extensión SVG para `qr-code-styling` que elimina separaciones blancas
- * entre módulos adyacentes en todos los estilos conectados y soporta la variante
- * "solid-rounded" con redondeo compacto solo en esquinas exteriores.
+ * Crea una extensión SVG para `qr-code-styling` que:
+ * 1. Posiciona el logotipo central al tamaño exacto de `logoSize` y despeja
+ *    los módulos en el área de `logoMargin` sin achicar jamás el logotipo.
+ * 2. Elimina separaciones blancas entre módulos adyacentes en todos los estilos
+ *    conectados y soporta la variante "solid-rounded".
  */
-export function createSeamlessDotsExtension(dotsType: DotStyleType) {
+export function createSeamlessDotsExtension(customization: QRCustomization) {
+  const { dotsType } = customization;
+
   return function applySeamlessDotsExtension(
     svg: SVGElement,
     options: Options
@@ -259,9 +361,11 @@ export function createSeamlessDotsExtension(dotsType: DotStyleType) {
     // lo cual vuelve dentadas las curvas; lo quitamos para mantener suavizado limpio.
     svg.removeAttribute("shape-rendering");
 
-    if (dotsType === "dots") {
-      return;
-    }
+    const svgWidth = Number(svg.getAttribute("width")) || options.width || 280;
+    const svgHeight =
+      Number(svg.getAttribute("height")) || options.height || 280;
+
+    const clearance = layoutCenterLogo(svg, svgWidth, svgHeight, customization);
 
     const defs = svg.querySelector("defs");
     if (!defs) return;
@@ -270,6 +374,20 @@ export function createSeamlessDotsExtension(dotsType: DotStyleType) {
       (el) => el.id.startsWith("clip-path-dot-color-")
     );
     if (!dotsClipPath) return;
+
+    // Despejamos los módulos que caen dentro del área del logotipo + margen.
+    if (clearance) {
+      for (const child of Array.from(dotsClipPath.children)) {
+        const bounds = getElementBounds(child);
+        if (bounds && intersectsRect(bounds, clearance)) {
+          child.remove();
+        }
+      }
+    }
+
+    if (dotsType === "dots") {
+      return;
+    }
 
     const clipId = dotsClipPath.id;
     const clippedRect = Array.from(svg.querySelectorAll("rect")).find(
@@ -284,9 +402,6 @@ export function createSeamlessDotsExtension(dotsType: DotStyleType) {
     if (!fill) return;
 
     const doc = svg.ownerDocument;
-    const svgWidth = Number(svg.getAttribute("width")) || options.width || 280;
-    const svgHeight =
-      Number(svg.getAttribute("height")) || options.height || 280;
     const isGradientFill = fill.trim().startsWith("url(");
 
     const isContiguousGrid =
@@ -296,41 +411,12 @@ export function createSeamlessDotsExtension(dotsType: DotStyleType) {
       enhanceContiguousSquareGrid(dotsClipPath, doc, dotsType);
     }
 
-    // Para grillas reconstruidas (square / solid-rounded), las uniones ya se
-    // solapan geométricamente sin engrosar bordes exteriores. Para los estilos
-    // curvos nativos (rounded, extra-rounded, classy, classy-rounded), usamos
-    // un trazo mínimo del mismo color/máscara para sellar las costuras.
     const needsStrokeSealer = !isContiguousGrid;
     const seamStrokeWidth = Number(
       Math.max(0.55, svgWidth * 0.0022).toFixed(2)
     );
 
     if (isGradientFill) {
-      if (!needsStrokeSealer) {
-        // En degradado con solapamiento geométrico, <clipPath> ya no tiene huecos;
-        // lo convertimos a <mask> igualmente para evitar artefactos de unión en Skia.
-        const maskId = clipId.replace("clip-path-", "mask-");
-        const mask = doc.createElementNS(SVG_NS, "mask");
-        mask.setAttribute("id", maskId);
-        mask.setAttribute("maskUnits", "userSpaceOnUse");
-        mask.setAttribute("x", "0");
-        mask.setAttribute("y", "0");
-        mask.setAttribute("width", String(svgWidth));
-        mask.setAttribute("height", String(svgHeight));
-
-        const maskGroup = doc.createElementNS(SVG_NS, "g");
-        maskGroup.setAttribute("fill", "#ffffff");
-        while (dotsClipPath.firstChild) {
-          maskGroup.appendChild(dotsClipPath.firstChild);
-        }
-        mask.appendChild(maskGroup);
-        defs.replaceChild(mask, dotsClipPath);
-
-        clippedRect.removeAttribute("clip-path");
-        clippedRect.setAttribute("mask", `url('#${maskId}')`);
-        return;
-      }
-
       const maskId = clipId.replace("clip-path-", "mask-");
       const mask = doc.createElementNS(SVG_NS, "mask");
       mask.setAttribute("id", maskId);
@@ -342,10 +428,12 @@ export function createSeamlessDotsExtension(dotsType: DotStyleType) {
 
       const maskGroup = doc.createElementNS(SVG_NS, "g");
       maskGroup.setAttribute("fill", "#ffffff");
-      maskGroup.setAttribute("stroke", "#ffffff");
-      maskGroup.setAttribute("stroke-width", String(seamStrokeWidth));
-      maskGroup.setAttribute("stroke-linejoin", "round");
-      maskGroup.setAttribute("stroke-linecap", "round");
+      if (needsStrokeSealer) {
+        maskGroup.setAttribute("stroke", "#ffffff");
+        maskGroup.setAttribute("stroke-width", String(seamStrokeWidth));
+        maskGroup.setAttribute("stroke-linejoin", "round");
+        maskGroup.setAttribute("stroke-linecap", "round");
+      }
 
       while (dotsClipPath.firstChild) {
         maskGroup.appendChild(dotsClipPath.firstChild);

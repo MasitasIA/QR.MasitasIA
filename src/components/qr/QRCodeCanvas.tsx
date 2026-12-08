@@ -2,6 +2,7 @@
 
 import {
   forwardRef,
+  useDeferredValue,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -30,52 +31,68 @@ interface QRCodeCanvasProps {
 
 const DEFAULT_PREVIEW_SIZE = 280;
 
+type QRCodeStylingCtor = typeof QRCodeStylingType;
+let qrStylingModulePromise: Promise<QRCodeStylingCtor> | null = null;
+
+function getQRCodeStylingCtor(): Promise<QRCodeStylingCtor> {
+  if (!qrStylingModulePromise) {
+    qrStylingModulePromise = import("qr-code-styling").then(
+      (mod) => mod.default
+    );
+  }
+  return qrStylingModulePromise;
+}
+
 export const QRCodeCanvas = forwardRef<QRCodeCanvasHandle, QRCodeCanvasProps>(
   function QRCodeCanvas(
     { payload, customization, isValid, displaySize = DEFAULT_PREVIEW_SIZE },
     ref
   ) {
     const containerRef = useRef<HTMLDivElement>(null);
-    const qrInstanceRef = useRef<QRCodeStylingType | null>(null);
     const [isReady, setIsReady] = useState(false);
+
+    // React 19 deferred values keep color pickers and range sliders responsive at 60fps
+    // while QR SVG regeneration yields to active user input.
+    const deferredPayload = useDeferredValue(payload);
+    const deferredCustomization = useDeferredValue(customization);
 
     useEffect(() => {
       let cancelled = false;
+      let frameId: number | null = null;
 
-      async function initQR() {
-        const mod = await import("qr-code-styling");
-        if (cancelled || !containerRef.current) return;
+      frameId = window.requestAnimationFrame(() => {
+        void getQRCodeStylingCtor().then((QRCodeStyling) => {
+          if (cancelled || !containerRef.current) return;
 
-        const QRCodeStyling = mod.default;
-        const options = createQRStylingOptions(
-          payload,
-          customization,
-          Math.max(displaySize, 200)
-        );
+          const options = createQRStylingOptions(
+            deferredPayload,
+            deferredCustomization,
+            Math.max(displaySize * 2, 560)
+          );
 
-        const instance = new QRCodeStyling(options);
-        instance.applyExtension(
-          createSeamlessDotsExtension(customization.dotsType)
-        );
-        containerRef.current.innerHTML = "";
-        instance.append(containerRef.current);
-        qrInstanceRef.current = instance;
-        setIsReady(true);
-      }
-
-      void initQR();
+          const instance = new QRCodeStyling(options);
+          instance.applyExtension(
+            createSeamlessDotsExtension(deferredCustomization)
+          );
+          containerRef.current.innerHTML = "";
+          instance.append(containerRef.current);
+          setIsReady(true);
+        });
+      });
 
       return () => {
         cancelled = true;
+        if (frameId !== null) {
+          window.cancelAnimationFrame(frameId);
+        }
       };
-    }, [payload, customization, displaySize]);
+    }, [deferredPayload, deferredCustomization, displaySize]);
 
     useImperativeHandle(
       ref,
       () => ({
         async download(format: ExportFormat, contentType: QRContentType) {
-          const mod = await import("qr-code-styling");
-          const QRCodeStyling = mod.default;
+          const QRCodeStyling = await getQRCodeStylingCtor();
           const exportOptions = createQRStylingOptions(
             payload,
             customization,
@@ -85,7 +102,7 @@ export const QRCodeCanvas = forwardRef<QRCodeCanvasHandle, QRCodeCanvasProps>(
 
           const exportInstance = new QRCodeStyling(exportOptions);
           exportInstance.applyExtension(
-            createSeamlessDotsExtension(customization.dotsType)
+            createSeamlessDotsExtension(customization)
           );
 
           const rawSvg = await exportInstance.getRawData("svg");

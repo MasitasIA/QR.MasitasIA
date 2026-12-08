@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
+import { FAQ_ITEMS } from "@/constants/qr";
 
 const STATIC_BENEFITS = [
   {
@@ -26,39 +27,6 @@ const STATIC_BENEFITS = [
     title: "Funciona incluso sin internet",
     description:
       "Los códigos de Texto libre, Wi-Fi o Teléfono son interpretados al instante por la cámara del celular sin requerir conexión de datos.",
-  },
-];
-
-const FAQ_ITEMS = [
-  {
-    question: "¿MasitasQR es realmente gratis o los códigos vencen con el tiempo?",
-    answer:
-      "Es 100% gratuito y sin trampas. Muchos generadores crean «QR dinámicos» que dejan de funcionar tras unos días de prueba si no pagás una suscripción. MasitasQR genera códigos QR estáticos puros: no dependen de nosotros para funcionar y jamás vencen.",
-  },
-  {
-    question: "¿Es seguro poner la contraseña de mi red Wi-Fi acá?",
-    answer:
-      "Sí. Toda la generación ocurre localmente dentro de la memoria de tu propio navegador mediante JavaScript. No enviamos el nombre de tu red, tu contraseña ni ningún otro dato a servidores externos.",
-  },
-  {
-    question: "¿Qué diferencia hay entre descargar en PNG o en SVG?",
-    answer:
-      "PNG es una imagen de mapa de bits lista para compartir por WhatsApp, redes sociales, documentos o presentaciones. SVG es un archivo vectorial escalable infinitamente sin perder nitidez, ideal para diseño gráfico, cartelería, folletos o imprenta profesional.",
-  },
-  {
-    question: "¿Puedo cambiar el enlace de un código QR después de imprimirlo?",
-    answer:
-      "No. Al ser un código QR estático, el contenido está codificado directamente en el dibujo del código. Si necesitás cambiar el enlace o la contraseña en el futuro, simplemente tenés que generar y descargar un nuevo código QR.",
-  },
-  {
-    question: "¿Qué nivel de corrección de errores me conviene elegir?",
-    answer:
-      "Para la mayoría de los usos digitales o impresos estándar, el nivel Medio (M - 15%) ofrece el equilibrio ideal. Si agregás un logotipo en el centro o el código estará expuesto a roces en exteriores, usá Alto (Q - 25%) o Máximo (H - 30%).",
-  },
-  {
-    question: "¿Por qué es importante el contraste de colores en un código QR?",
-    answer:
-      "Las cámaras leen la diferencia de luminosidad entre los módulos oscuros y el fondo claro. Si ambos colores son muy parecidos o si invertís los tonos (puntos claros sobre fondo oscuro), algunos lectores pueden tardar o fallar. Nuestro indicador de contraste te avisa en tiempo real.",
   },
 ];
 
